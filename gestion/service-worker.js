@@ -1,4 +1,4 @@
-const CACHE_NAME = 'datech-gestion-shell-v1';
+const CACHE_NAME = 'datech-gestion-shell-v2';
 const SHELL = [
   '/gestion/',
   '/gestion/index.html',
