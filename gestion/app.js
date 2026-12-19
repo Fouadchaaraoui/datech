@@ -153,6 +153,7 @@ async function openInvoice(invoiceId=null) {
   const updateInvoiceTotal=()=>{const subtotal=state.invoiceLines.reduce((s,l)=>s+Number(l.quantity||0)*Number(l.unit_price||0),0);const discount=Number($('#editor-fields [name="discount"]')?.value||0);const rate=Number($('#editor-fields [name="tax_rate"]')?.value||0);$('#invoice-total').textContent=`${tr('total')}: ${money((subtotal-discount)*(1+rate/100))}`;};
   renderLines();$('#editor-fields [name="discount"]').oninput=updateInvoiceTotal;$('#editor-fields [name="tax_rate"]').oninput=updateInvoiceTotal;
   $('#add-line').onclick=()=>{state.invoiceLines.push({description:'',quantity:1,unit_price:0,discount:0,product_id:null});renderLines();};
+  $('#editor-save').disabled=false;
   $('#editor').showModal();
   $('#editor-form').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const subtotal=state.invoiceLines.reduce((s,l)=>s+Number(l.quantity)*Number(l.unit_price),0),discount=Number(fd.get('discount')||0),taxRate=Number(fd.get('tax_rate')||0),taxAmount=(subtotal-discount)*taxRate/100,total=subtotal-discount+taxAmount;
     if(state.invoiceLines.some(l=>!l.description||Number(l.quantity)<=0)){ $('#editor-error').textContent='Chaque ligne doit avoir une description et une quantité positive.';return; }
