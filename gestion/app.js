@@ -75,12 +75,13 @@ function renderPage() {
   else if (state.page === 'settings') root.innerHTML = settingsPage();
   bindPageEvents();
 }
+
 function dashboard() {
   const { invoices=[], expenses=[], clients=[], products=[] } = state.data;
   const rev = invoices.filter(x=>x.status==='paid'||x.status==='partial').reduce((s,x)=>s+Number(x.amount_paid||0),0);
   const exp = expenses.reduce((s,x)=>s+Number(x.amount||0),0);
   const low = products.filter(p=>p.type==='product'&&Number(p.stock_quantity)<=Number(p.min_stock));
-  const stats = [[tr('revenue'),money(rev),'↗'],[tr('expensesSum'),money(exp),'↘'],[tr('profit'),money(rev-exp),'◇'],[tr('clientsCount'),clients.length,'♙']];
+  const stats = [[tr('revenue'),money(rev),'↗️'],[tr('expensesSum'),money(exp),'↘️'],[tr('profit'),money(rev-exp),'◇'],[tr('clientsCount'),clients.length,'♙']];
   const latest = [...invoices].sort((a,b)=>String(b.invoice_date).localeCompare(String(a.invoice_date))).slice(0,5);
   return `<div class="cards">${stats.map(([label,val,icon])=>`<article class="stat-card"><span class="stat-icon">${icon}</span><div class="stat-label">${label}</div><div class="stat-value">${val}</div><div class="stat-note">${state.lang==='fr'?'Données à jour':'بيانات محينة'}</div></article>`).join('')}</div>
   <div class="dashboard-grid"><section class="panel"><h3>${tr('recentInvoices')}</h3>${latest.length ? invoiceTable(latest) : `<div class="empty">${tr('noData')}</div>`}</section><section class="panel"><h3>${tr('quick')}</h3><div class="quick-actions"><button data-go="invoices">＋ ${tr('newInvoice')}</button><button data-add="clients">＋ ${tr('newClient')}</button><button data-add="products">＋ ${tr('newProduct')}</button><button data-add="expenses">＋ ${tr('newExpense')}</button></div><h3 style="margin-top:24px">${tr('lowStock')}</h3>${low.length?low.slice(0,5).map(p=>`<p>${esc(p.name)} <b>${esc(p.stock_quantity)}</b></p>`).join(''):`<div class="empty">${state.lang==='fr'?'Alerte stock vide.':'لا توجد تنبيهات.'}</div>`}</section></div>`;
@@ -160,7 +161,10 @@ async function openInvoice(invoiceId=null) {
     if(existing){const updated=await db.from('invoices').update(inv).eq('id',invoiceId);if(updated.error){$('#editor-error').textContent=updated.error.message;$('#editor-save').disabled=false;return;}}
     else{const created=await db.from('invoices').insert(inv).select().single();if(created.error){$('#editor-error').textContent=created.error.message;$('#editor-save').disabled=false;return;}savedInvoiceId=created.data.id;}
     const items=state.invoiceLines.map(l=>({id:l.id||crypto.randomUUID(),invoice_id:savedInvoiceId,product_id:l.product_id||null,description:l.description,quantity:Number(l.quantity),unit_price:Number(l.unit_price),discount:Number(l.discount||0),line_total:Number(l.quantity)*Number(l.unit_price)-Number(l.discount||0)}));
-    const saved=await db.from('invoice_items').upsert(items);if(saved.error){$('#editor-error').textContent=`La facture est enregistrée, mais les lignes n’ont pas pu être mises à jour : ${saved.error.message}`;$('#editor-save').disabled=false;return;}
+    const saved=await db.from('invoice_items').upsert(items);
+    if(saved.error){$('#editor-error').textContent=`La facture est enregistrée, mais les lignes n’ont pas pu être mises à jour : ${saved.error.message}`;$('#editor-save').disabled=false;return;}
+    // FIX : donner à chaque ligne son id en mémoire, pour que la prochaine modification sans fermer la facture fonctionne
+    state.invoiceLines.forEach((l,i)=>{l.id=items[i].id;});
     const keepIds=state.invoiceLines.filter(l=>l.id).map(l=>l.id),removedIds=existingItems.filter(l=>!keepIds.includes(l.id)).map(l=>l.id);
     if(removedIds.length){const removed=await db.from('invoice_items').delete().in('id',removedIds);if(removed.error){$('#editor-error').textContent=`La facture est enregistrée, mais une ancienne ligne n’a pas pu être supprimée : ${removed.error.message}`;$('#editor-save').disabled=false;return;}}
     $('#editor').close();await navigate('invoices');
@@ -204,4 +208,3 @@ window.addEventListener('appinstalled', () => {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
 }
-
